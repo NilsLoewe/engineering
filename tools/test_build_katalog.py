@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Selbsttest für build_katalog.py: python3 tools/test_build_katalog.py"""
+import json
+
 from build_katalog import build, load, LINSE_MAX_REGELN
 
 L = [{"name": "x", "titel": "X", "stack": "backend", "pfade": ["app/*"]}]
@@ -29,6 +31,14 @@ def test():
     assert "existiert nicht" in raises(L, K, [regel(2)])
     ausgemustert = regel(3) | {"status": "ausgemustert"}
     assert "Rule 3." not in build(L, K, [regel(1), ausgemustert])["linsen/x.md"]
+    mit_absicht = [L[0] | {"absicht": "Why this lens exists."}]
+    x = build(mit_absicht, K, [regel(1)])["linsen/x.md"]
+    assert x.index("Why this lens exists.") < x.index("Rule 1.")  # Absicht steht vor den Regeln
+    ersetzend = [L[0] | {"ersetzt": "ux"}]
+    assert json.loads(build(ersetzend, K, [regel(1)])["linsen/index.json"])["linsen"][0]["ersetzt"] == "ux"
+    nur_bauen = json.loads(build([L[0] | {"review": "aus"}], K, [regel(1)])["linsen/index.json"])["linsen"]
+    assert nur_bauen[0]["review"] is False  # bleibt im Index, damit build sie liest; review überspringt sie
+    assert "review" not in json.loads(build(L, K, [regel(1)])["linsen/index.json"])["linsen"][0]
     build(*load())  # der echte Katalog hält seine Budgets
 
 
